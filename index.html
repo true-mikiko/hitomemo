@@ -474,6 +474,11 @@
             <div id="token-display" style="font-size:11px; font-family:monospace; color:#555; word-break:break-all; line-height:1.6;"></div>
             <div style="font-size:11px; color:#AAA; margin-top:6px;">※「コードをコピー」を押すと、このトークンがGASコードに自動で含まれます</div>
           </div>
+          <div style="margin-top:12px; padding:14px; background:#E8F4FE; border-radius:8px; border:1px solid #C3DEF7;">
+            <div style="font-size:13px; font-weight:600; color:#1890FF; margin-bottom:6px;">📱 スマホでも使いたい場合</div>
+            <div style="font-size:12px; color:#555; margin-bottom:10px; line-height:1.6;">下のボタンをタップしてリンクをコピー→LINEやメールでスマホに送る→スマホでリンクを開くだけで自動設定完了！</div>
+            <button class="btn" style="background:#1890FF; color:white; font-size:14px; padding:11px;" onclick="copySetupLink()">📱 スマホ設定用リンクをコピー</button>
+          </div>
         </div>
       </div>
 
@@ -742,6 +747,44 @@ function deleteRecord(id) {
 }`;
 
 // =============================================
+// Mobile Setup Link
+// =============================================
+function applyConfigFromHash() {
+  var hash = window.location.hash;
+  if (!hash || hash.indexOf('#config=') !== 0) return false;
+  try {
+    var encoded = hash.slice('#config='.length);
+    var config = JSON.parse(atob(encoded));
+    if (config.g) {
+      localStorage.setItem('gasUrl', config.g);
+      state.gasUrl = config.g;
+    }
+    if (config.t) {
+      localStorage.setItem('hitomemoToken', config.t);
+    }
+    history.replaceState(null, '', window.location.pathname);
+    return true;
+  } catch(e) {
+    return false;
+  }
+}
+
+function copySetupLink() {
+  if (!state.gasUrl) {
+    toast('先にGAS URLを設定・接続してください');
+    return;
+  }
+  var config = { g: state.gasUrl, t: getToken() };
+  var encoded = btoa(unescape(encodeURIComponent(JSON.stringify(config))));
+  var url = window.location.origin + window.location.pathname + '#config=' + encoded;
+  navigator.clipboard.writeText(url).then(function() {
+    toast('✅ コピーしました！LINEなどでスマホに送って開いてください');
+  }).catch(function() {
+    window.prompt('このURLをコピーしてスマホに送ってください：', url);
+  });
+}
+
+// =============================================
 // Token Management
 // =============================================
 function getToken() {
@@ -815,6 +858,12 @@ async function callGAS(action, data) {
 // Init
 // =============================================
 async function init() {
+  // スマホ設定リンクから自動設定
+  var appliedFromLink = applyConfigFromHash();
+  if (appliedFromLink) {
+    toast('✅ スマホへの設定が完了しました！', 3000);
+  }
+
   // Embed GAS code (with unique token)
   document.getElementById('gas-code-display').textContent = GAS_CODE.replace('{{HITOMEMO_TOKEN}}', getToken());
   document.getElementById('gas-url-input').value = state.gasUrl;
